@@ -1,6 +1,7 @@
 package slog
 
 import (
+	"encoding"
 	"encoding/json"
 	"sort"
 
@@ -112,6 +113,14 @@ func (f *JSONFormatter) Format(r *Record) ([]byte, error) {
 	// Reserve literal custom field names before moving collisions.
 	var collisions []string
 	for field, value := range r.Fields {
+		if field == FieldKeyError {
+			switch e := value.(type) {
+			case json.Marshaler, encoding.TextMarshaler:
+				// Preserve the custom representation.
+			case error:
+				value = e.Error()
+			}
+		}
 		if _, has := logData[field]; has {
 			collisions = append(collisions, field)
 			continue
